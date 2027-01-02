@@ -1,0 +1,738 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230b5d63'/%3E%3Crect x='13' y='14' width='38' height='9' rx='4.5' fill='%23fff'/%3E%3Crect x='13' y='27.5' width='27' height='9' rx='4.5' fill='%23fff'/%3E%3Crect x='13' y='41' width='16' height='9' rx='4.5' fill='%23fff'/%3E%3C/svg%3E">
+<meta name="robots" content="noindex">
+<title>Portfolio ranking</title>
+<meta name="claude:search" content="Daily ranking app for virtual crypto portfolios. It ranks every pairing of a forecasting model and a portfolio allocation method, next to simple rules and controls. Pick a window, step through days, filter, read a forecaster by allocator grid, and open one portfolio's chart, fees, drawdown and holdings.">
+<link href="https://fonts.googleapis.com/css2?family=Libre+Caslon+Text&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0d1416);--ink:light-dark(#14161a,#e9eeee);--soft:light-dark(#5a6268,#9fabad);--rule:light-dark(#d9dddf,#2a3538);--teal:light-dark(#0b5d63,#5fc3c9);--wash:light-dark(#e8f1f1,#16272a);--red:light-dark(#a3341f,#f08a72)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+#demo{background:var(--red);color:var(--bg);padding:12px 16px;border-radius:4px;max-width:none;margin-bottom:18px}
+main,header{max-width:1240px;margin:auto;padding:0 20px}
+header{padding-top:28px}.deck{margin:0 0 14px}.deck a{color:inherit;text-underline-offset:3px}
+h1{font:400 clamp(32px,5vw,48px)/1.08 "Libre Caslon Text",Georgia,serif;margin:0 0 10px;max-width:30ch;text-wrap:balance}
+h2{font:400 24px/1.2 "Libre Caslon Text",Georgia,serif;margin:0 0 6px}
+p{margin:0 0 10px;max-width:75ch}.soft{color:var(--soft);font-size:14px}
+.bar{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;padding:14px 0;border-block:1px solid var(--rule);margin:14px 0 18px}
+.set{display:flex;gap:4px}
+/* Three levels, each with its own look: where the results come from, which view, and what to show in it. */
+.level{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px}.lab{font-size:12px;letter-spacing:.07em;text-transform:uppercase;color:var(--soft);min-width:5.5em}
+#lv-mode{margin:0 0 16px}#lv-mode button{font-weight:600;padding:0 18px}
+.tabs{display:flex;flex-wrap:wrap;align-items:flex-end;gap:0 4px;border-bottom:2px solid var(--rule);margin:16px 0 0}.tabs .lab{align-self:center}
+.tabs button{border:0;border-bottom:3px solid transparent;border-radius:0;margin-bottom:-2px;padding:0 14px;font-size:17px;color:var(--soft)}
+.tabs button:hover:not(:disabled){color:var(--ink)}.tabs button[aria-pressed=true]{background:none;color:var(--ink);font-weight:600;border-bottom-color:var(--teal)}
+#filters{border-top:0;margin-top:0;padding:12px 0;gap:8px 28px}#filters button,#filters select{min-height:36px;font-size:14px;padding:0 10px}
+@media(pointer:coarse){#filters button,#filters select{min-height:44px}}
+button,select,input{font:inherit;color:inherit;background:none;border:1px solid var(--rule);border-radius:4px;min-height:44px;padding:0 13px}
+select,input[type=search]{background:var(--bg);max-width:100%}
+button{cursor:pointer}button:disabled{opacity:.55;cursor:default}button:hover:not(:disabled){border-color:var(--teal)}
+button[aria-pressed=true]{background:var(--teal);color:var(--bg);border-color:var(--teal)}
+:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+.top{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:32px;margin-bottom:22px}
+.top dl{margin:0}.top dl div{display:flex;justify-content:space-between;gap:12px;border-bottom:1px solid var(--rule);padding:9px 0}
+dt{color:var(--soft)}dd{margin:0;font-weight:600;text-align:right;font-variant-numeric:tabular-nums}
+.key{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:14px}.key span::before{content:'';display:inline-block;width:22px;border-top:3px var(--s) var(--c);margin-right:7px;vertical-align:4px}td.strat{color:var(--soft)}
+.vh{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}.wrap{flex-wrap:wrap}label{color:var(--soft)}label select{color:var(--ink)}
+.nums{display:flex;flex-wrap:wrap;gap:10px 34px;margin:0}.nums div{display:flex;flex-direction:column-reverse}.nums dd{text-align:left;font-size:20px}
+td input{width:20px;height:20px;min-height:0;accent-color:var(--teal);display:block;margin:auto}
+:root{--mark:light-dark(#6b3fa0,#c3a6f5)}
+.mark>button::before,.mark:not(:has(button))::before{content:'\25C6\00A0';font-size:.8em}
+.mark,td.name.strat.mark,.mark button,.grid th.mark button,.grid th.mark button[aria-pressed=true]{color:var(--mark);font-weight:600}
+/* Blue for gains, red for losses: tells apart with red-green colour blindness too (checked for deuteranomaly). */
+:root{--gain:light-dark(#1f6fd1,#3b7fd0);--loss:light-dark(#d32f2f,#cf3d3d);--up:light-dark(#1a5fb4,#7db6f5);--down:light-dark(#b71c1c,#ff8a80)}
+:root{--c0:light-dark(#1f6fd1,#5aa2f0);--c1:light-dark(#d9661f,#e0702a);--c2:light-dark(#5b2a86,#d9c8ff);--c3:light-dark(#d4a017,#f0c443);--c4:light-dark(#4a9fd8,#2f6fb0)}
+svg{width:100%;display:block}svg text{font:13px Inter,sans-serif;fill:var(--soft)}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14.5px}
+th{font-weight:500;color:var(--soft);text-align:right;padding:8px 10px;border-bottom:1px solid var(--ink);white-space:nowrap;vertical-align:bottom}
+/* a column title sorts the list: one click for the usual order of that column, a second click to turn it round */
+th button.sort{border:0;border-radius:0;padding:0;min-height:0;background:none;color:inherit;font:inherit;text-align:inherit;white-space:inherit;cursor:pointer}
+th button.sort:hover{color:var(--ink);text-decoration:underline}th[aria-sort]{color:var(--ink)}th[aria-sort] button.sort{font-weight:600}
+/* the lists have many columns: titles may wrap, and cells sit a little closer, so that all of it fits without scrolling sideways */
+#v-rank th,#v-models th,#v-strats th{white-space:normal}#v-rank :is(th,td),#v-models :is(th,td),#v-strats :is(th,td){padding-inline:7px}
+td{padding:0 10px;height:44px;border-bottom:1px solid var(--rule);text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+th.name,td.name{text-align:left;white-space:normal}
+tbody tr.go{cursor:pointer}tbody tr.go:hover,tbody tr.on{background:var(--wash)}
+td.name button{border:0;padding:0;text-align:left;width:100%}
+/* A name that explains itself: one click shows what it is and the slide of the presentation that covers it. */
+.term,td.name .term{border:0;border-radius:0;padding:0;min-height:0;width:auto;background:none;color:inherit;font:inherit;text-align:left;cursor:help;text-decoration:underline dotted var(--soft);text-underline-offset:4px}
+.term:hover{text-decoration-color:var(--teal)}.sumt th{white-space:normal}.sumt :is(th,td){padding-inline:7px}.sumt td.name{white-space:normal}tbody tr.go:focus-visible{outline:2px solid var(--teal);outline-offset:-2px}
+#term{border:1px solid var(--rule);border-radius:8px;background:var(--bg);color:var(--ink);padding:24px 26px 20px;width:min(780px,94vw);max-height:94vh}#term::backdrop{background:rgb(0 0 0/.5)}
+#term h2{margin:2px 40px 8px 0}#term .x{position:absolute;top:10px;right:10px;min-height:38px;border:0;font-size:24px;line-height:1;padding:0 12px}
+#t-frame{aspect-ratio:16/9;overflow:hidden;border:1px solid var(--rule);border-radius:4px;margin:12px 0 10px;background:var(--wash)}#t-frame iframe{width:1280px;height:720px;border:0;display:block;transform-origin:0 0}td.name small{color:var(--soft);display:block}
+tr.ref td.name{font-style:italic}.up{color:var(--up)}.down{color:var(--down)}
+.grid td{padding:0;text-align:center;border:1px solid var(--bg);height:44px}.grid td button{width:100%;border:0;border-radius:0;padding:0 6px}
+.grid th button{border:0;background:none;color:inherit;font:inherit;padding:4px 2px;min-height:44px;width:100%}.grid th.name button{text-align:left}.grid th button[aria-pressed=true]{color:var(--teal);font-weight:600}
+.grid .bench th.name{padding:4px 12px}.grid .bench small{display:block;font-weight:400}.grid tr.last>*{border-bottom:3px solid var(--mark)}.grid .edge{border-right:3px solid var(--mark)}.grid .edge2{border-right:3px solid var(--soft)}.grid td.span{vertical-align:top;padding:12px 4px;width:64px;white-space:normal;font-size:11px;color:var(--soft);border-bottom:0}
+.grid td.sum{font-weight:600;padding:0 6px}.grid th.sum{color:var(--ink);font-weight:600}
+.grid th{white-space:normal;text-align:center;font-size:13px}.grid th.name{text-align:left;width:150px}
+/* the big grid: small type and low rows, so that most screens show nearly all of it */
+.big main,.big header{max-width:1760px}.big .soft{max-width:none}
+#v-grid .scroll{max-height:calc(100vh - 16px);overflow:auto}
+#grid{font-size:12px;border-collapse:separate;border-spacing:0;table-layout:fixed;min-width:1240px}#grid th{vertical-align:middle}
+.big #how{display:none}.big h1{font-size:30px}#v-grid summary{cursor:pointer;color:var(--soft);font-size:14px;margin-bottom:8px}
+#grid th,#grid td{font-size:12px;line-height:1.2;height:25px;padding:0 3px}#grid td{border:0;border-right:1px solid var(--bg);border-bottom:1px solid var(--bg)}
+#grid th button,#grid td button{min-height:25px;padding:0 1px;font-size:12px;line-height:1.15}
+#grid tr:first-child th{position:sticky;top:0;z-index:2;background:var(--bg);font-size:11px;height:44px;padding:2px 3px;border-bottom:1px solid var(--ink)}#grid tr:first-child button{font-size:11px;height:100%}
+#grid th.name{position:sticky;left:0;z-index:1;background:var(--bg);width:236px;white-space:nowrap;padding:0 8px 0 0;border-bottom:1px solid var(--rule)}#grid tr:first-child th.name{z-index:3}
+#grid td.span{height:auto;padding:5px 2px;font-size:10px;width:auto;border-bottom:0}#grid td.sum{padding:0 4px}
+#grid tr.last>*{border-bottom:2px solid var(--mark)}#grid tr.last td.span{border-bottom:0}#grid .edge{border-right:2px solid var(--mark)}#grid .edge2{border-right:2px solid var(--soft)}
+@media(pointer:coarse){#grid td,#grid th{height:36px}#grid th button,#grid td button{min-height:36px}}
+[hidden]{display:none!important}footer{max-width:1240px;margin:30px auto;padding:16px 20px;border-top:1px solid var(--rule)}
+@media(max-width:800px){.top{grid-template-columns:minmax(0,1fr)}table{font-size:13px}.wide{display:none}td,th{padding-inline:6px}.scroll .name:not(.strat){position:sticky;left:0;background:var(--bg)}}
+</style>
+</head>
+<body>
+<header>
+  <p class="deck"><a href="https://temp3rr0r.github.io/portfoliobot-results/presentation.html" target="_blank" rel="noopener">Open the PortfolioBot presentation</a></p>
+  <p id="demo" hidden><strong>Demo with made-up numbers.</strong> Every value on this page is random. It shows how the ranking will look, not how any model performs, and it isn't investment advice.</p>
+  <div class="level" id="lv-mode" hidden><span class="lab">Results from</span><div class="set" id="mode" role="group" aria-label="Results from"></div></div>
+  <h1 id="title">Portfolio ranking</h1>
+  <p id="notice" hidden style="border-left:3px solid var(--rule);padding-left:12px"></p>
+  <p id="lead"></p>
+  <p id="latenote" hidden style="border-left:3px solid var(--rule);padding-left:12px"></p>
+  <p id="heldnote" hidden style="border-left:3px solid var(--red);padding-left:12px"></p>
+  <p class="soft" id="how">Real Kraken prices and real forecasts from past days, not made-up numbers: every method is replayed as if it had traded then. A replay, not a trading record. Each portfolio starts with a fresh €100 and pays 0.80% fee plus 0.10% slippage per trade. Ranked by what would be left after selling everything. Each coin selection is replayed on its own. One coin may take up to 100% of a portfolio, two up to 50% each, three or more up to 35% each.</p>
+</header>
+<main>
+  <nav class="tabs" aria-label="View"><span class="lab">View</span><div class="set wrap" id="view" role="group" aria-label="View"></div></nav>
+  <div class="bar" id="filters">
+    <div class="level" id="lv-win"><span class="lab">Period</span><div class="set wrap" id="win" role="group" aria-label="Period"></div></div>
+    <div class="level" id="lv-day"><span class="lab">Date</span><div class="set" role="group" aria-label="Date">
+      <button id="prev" aria-label="Previous day">←</button>
+      <select id="day" aria-label="Ranking as of"></select>
+      <button id="next" aria-label="Next day">→</button>
+    </div></div>
+    <div class="level" id="lv-coins"><span class="lab">Coins</span><div class="set wrap" id="coins" role="group" aria-label="Coins"></div></div>
+  </div>
+  <p class="soft" id="legend"><span class="mark">Purple names</span> with a diamond are benchmarks: simple methods and controls that a useful model or strategy should beat.</p>
+  <section class="top" id="top">
+    <div><h2 id="pick"></h2><div id="key" class="key"></div><svg id="chart" height="250" role="img"></svg><p class="soft" id="note"></p></div>
+    <dl id="facts"></dl>
+  </section>
+  <section id="v-rank">
+    <div class="bar" style="border:0;padding:0;margin:0 0 8px">
+      <input type="search" id="q" placeholder="Filter by name" aria-label="Filter by name">
+      <select id="kind" aria-label="Show"><option value="traded">Those that traded, and cash</option><option value="">All portfolios</option><option value="combo">With a forecast</option><option value="rest">Rules and controls</option></select>
+      <span class="soft" id="count"></span>
+      <span class="soft">Select a column title to sort by it. The coin columns show what each coin added to the gain. Input window: the days of history the forecasting model reads for one forecast.</span>
+      <button id="clear" hidden>Clear comparison</button>
+    </div>
+    <div class="scroll"><table><thead><tr><th><span class="vh">Compare</span></th><th>Rank</th><th class="since">Since day before</th><th class="name">Forecasting model</th><th class="wide">Input window, days</th><th class="name">Portfolio strategy</th><th>Left after selling</th><th>Gain</th><th class="wide">vs buy &amp; hold</th><th>Worst fall</th><th class="wide">Fees</th><th>Trades</th><th class="wide">Avg. invested</th></tr></thead><tbody id="rows"></tbody></table></div>
+  </section>
+  <section id="v-models" hidden>
+    <h2>Forecasting models, ranked on forecasts alone</h2>
+    <p class="soft">Ranked by how close each day-ahead forecast came to the real returns of <span class="which"></span>. The portfolio strategy plays no part. “No change” always predicts a return of zero: a useful model must beat it. “Right direction” counts only the forecasts that are not zero. The coin columns split the average gain by coin. Select a column title to sort by it. Input window: the days of history a model reads for one forecast. Fitted on: the days its numbers are estimated from; a pretrained model is used as it comes.</p>
+    <p id="mnote"></p>
+    <div class="bar" style="border:0;padding:0;margin:0 0 8px"><label>Forecasts from <select id="len2"></select></label></div>
+    <p class="soft" id="fairnote" hidden></p>
+    <div class="scroll"><table><thead><tr><th>Rank</th><th class="since">Since day before</th><th class="name">Forecasting model</th><th class="wide">Input window, days</th><th class="wide">Fitted on, days</th><th>Error vs no change</th><th>p-value (DM)</th><th>Rank correlation</th><th>Right direction</th><th class="wide">Avg. gain, all strategies</th></tr></thead><tbody id="mrows"></tbody></table></div>
+    <p class="soft" style="margin-top:12px">Below 0% means smaller errors than “no change”. The p-value is the Diebold-Mariano test against “no change”; above 0.05 the difference may be luck. The last column uses the window chosen above.</p>
+  </section>
+  <section id="v-strats" hidden>
+    <h2>Portfolio strategies, ranked on average</h2>
+    <p class="soft">Each strategy's result averaged over every forecasting model except the random control. The average shows the strategy itself, not one lucky model. <strong>Risk parity (ERC, HRP) and reinforcement learning need no forecast</strong>, so they have a single result instead of an average. A single result swings more, so a first or last place says less. In Combinations they are listed under “No forecast” and “Learns from prices”. The coin columns split the average gain by coin. Select a column title to sort by it.</p>
+    <div class="scroll"><table><thead><tr><th>Rank</th><th class="since">Since day before</th><th class="name">Portfolio strategy</th><th>Avg. gain after selling</th><th>Worst to best</th><th class="wide">Beat cash</th><th>Avg. worst fall</th><th class="wide">Avg. fees</th><th>Avg. trades</th><th class="wide">Avg. invested</th></tr></thead><tbody id="srows"></tbody></table></div>
+  </section>
+  <section id="v-grid" hidden>
+    <h2>Every forecasting model with every portfolio strategy</h2>
+    <p class="soft">Gain after selling, in %: <strong class="up">blue is a gain</strong>, <strong class="down">red a loss</strong>, and a dash means it never traded. Benchmarks first, then best (top left) to worst (bottom right). Select a name to sort by it, or a number to see its chart; select Grid again to hide the chart.</p>
+    <details><summary>How to read the grid</summary><p class="soft">The first column averages each forecasting model over all strategies. The first row averages each strategy over all models except the random control, which a useful model should beat. <strong>Benchmarks always come first:</strong> models in the top rows, strategies in the left columns. The bot's own SMA rule and buy &amp; hold need no strategy, and the benchmark strategies need no model, so each has a single result. Those single results don't count in the averages. Risk parity (ERC, HRP) and reinforcement learning also need no model: they follow the benchmarks, up to the grey line. The small number after a model's name is its input window: the days of history it reads for one forecast. <strong>The rest is sorted from best (top left) to worst (bottom right).</strong> Select a strategy to sort the models by it, or a model to sort the strategies by it; select an average to go back.</p></details>
+    <div class="scroll"><table class="grid" id="grid"></table></div>
+  </section>
+  <section id="v-fc" hidden>
+    <h2>Forecasts against what happened</h2>
+    <div class="level" id="lv-ahead" hidden style="margin:0 0 10px"><span class="lab">Forecasts</span><div class="set" id="ahead" role="group" aria-label="Forecasts"><button data-v="1">One day ahead</button><button data-v="many">Many days ahead</button></div></div>
+    <p class="soft" id="fcnote"></p>
+    <div class="set wrap" id="models" role="group" aria-label="Forecasting models"></div>
+    <p style="margin:8px 0 0"><button id="auto3" hidden>Back to the best three</button></p>
+    <div class="bar" style="border:0;padding:0;margin:12px 0 4px"><label>Period <select id="len"></select></label><label hidden>Forecast length <select id="hlen"></select></label></div>
+    <div id="key2" class="key"></div><svg id="chart2" height="320" role="img"></svg>
+    <div id="manybox" hidden>
+    <h2 style="margin-top:28px">How far off was each forecast?</h2>
+    <p class="soft" id="manynote"></p>
+    <div class="scroll"><table><thead><tr><th class="name">Forecasting model</th><th class="name">How it looks ahead</th><th>Forecast for the period</th><th>What happened</th><th>Off by</th><th>Error of all such forecasts, vs no change</th></tr></thead><tbody id="hrows"></tbody></table></div>
+    </div>
+    <div id="dmbox">
+    <h2 style="margin-top:28px">Which of two models forecasts better?</h2>
+    <p class="soft">The Diebold-Mariano test compares the errors of two models against the real daily returns of <span class="which"></span>. Pick coins above to test them on their own. A small p-value means the difference is hard to explain by luck.</p>
+    <div class="bar" style="border:0;padding:0;margin:0 0 10px"><label>Model A <select id="ma"></select></label><label>Model B <select id="mb"></select></label>
+      <label>Error <select id="loss"><option value="2">squared</option><option value="1">absolute</option></select></label></div>
+    <p id="verdict" style="font-size:18px"></p>
+    <dl class="nums" id="dm"></dl>
+    <h2 style="margin-top:28px;font-size:20px">All pairs of the picked models</h2>
+    <p class="soft">p-value of the row against the column; blue means the row had the smaller error, red the larger. Only p below 0.05 is coloured. With many pairs, expect about 1 in 20 to pass by luck. Select a cell to load the pair.</p>
+    <div class="scroll"><table class="grid" id="pairs"></table></div>
+    </div>
+    <div id="waiting"><h2 style="margin-top:28px">Not taking part</h2>
+    <p id="pend"></p>
+    <p class="soft">These forecasters are in the presentation but aren't ranked here.</p></div>
+  </section>
+  <section id="v-sum" hidden>
+    <h2>Five portfolios, one for each reason, with all five coins</h2>
+    <p id="sumnote"></p>
+    <div id="sums"></div>
+    <p class="soft">An experiment with virtual money. Not investment advice.</p>
+  </section>
+</main>
+<dialog id="term" aria-labelledby="t-name">
+  <form method="dialog"><button class="x" aria-label="Close">×</button></form>
+  <p class="soft" id="t-kind" style="margin:0"></p>
+  <h2 id="t-name"></h2>
+  <p id="t-text"></p>
+  <div id="t-frame" hidden></div>
+  <p class="soft" id="t-link" style="margin:0"></p>
+</dialog>
+<footer class="soft"><span id="foot"></span> <strong>An experiment with virtual money. Not investment advice.</strong></footer>
+<script>window.DECK_URL = "presentation.html";</script>
+<script src="paper/summary.js"></script>
+<script src="summary.js"></script>
+<script src="glossary.js"></script>
+<script src="horizons.js"></script>
+<script src="paper/ranking-data.js"></script>
+<script src="ranking-data.js"></script>
+<script>
+// One page, two sets of results: paper trading (the experiment) and the replay of past prices.
+const PAST = window.RANKING, PAPER = window.PAPER, HOW = document.getElementById('how').textContent;
+let watching = null;
+const SORTS = {};                                                                  // list -> the column it is sorted by, and which way round
+function start(D, view = 'sum') {
+if (D && D.demo && view === 'sum') view = 'rank';
+const $ = id => document.getElementById(id);
+// Benchmarks: names a useful model or strategy should beat. They get their own colour in every table.
+const marked = n => /^SMA 20\/50|\(control\)|^Buy & hold$|^Cash$|^Bitcoin only$|^Fixed mix/.test(n) || n === NONE ? ' mark' : '';
+const make = (tag, text, cls) => { const e = document.createElement(tag); if (text != null) e.textContent = text; if (cls) e.className = cls; return e; };
+// A name that explains itself. One click shows what it is, and the slide of the presentation that covers it:
+// as a live preview where the presentation can be opened at a slide (from the PC, or once it is hosted next to this page).
+const G = window.GLOSSARY || {items: {}}, deck = location.protocol === 'file:' ? '../notebooks/presentation.html' : window.DECK_URL || '';
+if (deck) for (const a of document.querySelectorAll('.deck a')) a.href = deck;
+function explain(name) {
+  const [kind, slide, title, text] = G.items[name], f = $('t-frame'), l = $('t-link');
+  $('t-kind').textContent = kind; $('t-name').textContent = name; $('t-text').textContent = text + (reads(name) != null ? ' ' + wnote(name) : ''); f.replaceChildren(); l.replaceChildren(); f.hidden = !(deck && slide);
+  if (slide) {
+    const a = make('a', `Open slide ${slide} of the presentation: ${title}`);
+    a.href = (deck || G.artifact) + '#' + slide; a.target = '_blank'; a.rel = 'noopener'; a.style.color = 'inherit'; l.append(a);
+  }
+  $('term').showModal();
+  if (!f.hidden) { const i = make('iframe'); i.title = `Slide ${slide}: ${title}`; i.src = deck + '#' + slide; i.style.transform = `scale(${f.clientWidth / 1280})`; f.append(i); }
+}
+const term = name => { if (!G.items[name]) return make('span', name); const b = make('button', name, 'term'); b.title = 'What is this?'; b.onclick = e => { e.stopPropagation(); explain(name); }; return b; };
+const cell = (name, cls = 'name') => { const td = make('td', null, cls + marked(name)); td.append(term(name)); return td; };
+// What each coin added to a portfolio's gain after selling. A dash: the coin isn't in this selection, or the data doesn't say.
+const split = r => ALL.map(c => { const k = coins.indexOf(c); return k < 0 ? null : r.by ? r.by[k] : r.n ? null : 0; });
+const coinTds = sp => sp.map(v => make('td', v == null ? '–' : pct(v), 'wide'));
+// A forecasting model's input window: the days of history one forecast reads ("all": every day there is), and the days its numbers are fitted on.
+const wof = n => (G.windows || {})[n] || [], reads = n => wof(n)[0] ?? null, fitted = n => wof(n)[1] ?? null, wnote = n => wof(n)[2] || '';
+const days = v => v == null ? '–' : v === 'all' ? 'all' : v.toLocaleString('en-GB'), winKey = v => v == null ? null : v === 'all' ? 1e9 : v;
+const winTd = (n, v = reads(n), cls = 'wide') => { const td = make('td', days(v), cls); td.title = wnote(n); return td; };
+const andList = q => q.length > 1 ? q.slice(0, -1).join(', ') + ' and ' + q.at(-1) : q[0];
+const avgSplit = list => { const sp = list.map(split); return ALL.map((c, j) => { const v = sp.map(x => x[j]).filter(x => x != null); return v.length ? mean(v) : null; }); };
+// A click on a column title sorts the list by that column; a second click turns it round. Empty values stay at the bottom.
+const headOf = id => $(id).parentElement.tHead.rows[0];
+function sorter(th, list, col, dir) {
+  let b = th.querySelector('button.sort');
+  if (!b) { b = make('button', null, 'sort'); b.append(make('span', th.textContent, 'lbl'), make('span', '', 'arr')); th.replaceChildren(b); }
+  b.title = 'Sort by this column';
+  b.onclick = () => { const s = SORTS[list]; SORTS[list] = s && s.col === col ? {col, dir: -s.dir} : {col, dir}; draw(); };
+}
+function sorted(list, head, items) {                                                // items: [row, one value per column]
+  const s = SORTS[list], none = v => v == null || v !== v;
+  [...head.cells].forEach((th, k) => {
+    const on = s && s.col === k, a = th.querySelector('.arr'); if (a) a.textContent = on ? (s.dir > 0 ? ' ↑' : ' ↓') : '';
+    if (on) th.setAttribute('aria-sort', s.dir > 0 ? 'ascending' : 'descending'); else th.removeAttribute('aria-sort');
+  });
+  if (!s) return items.map(x => x[0]);
+  return [...items].sort((x, y) => { const a = x[1][s.col], b = y[1][s.col]; return none(a) || none(b) ? none(a) - none(b) : a === b ? 0 : (typeof a === 'string' ? a.localeCompare(b) : a - b) * s.dir; }).map(x => x[0]);
+}
+
+const pct = (x, d = 1) => (Math.abs(x) < .5 * 10 ** -d ? '0' : (x > 0 ? '+' : '−') + Math.abs(x).toFixed(d)) + '%';
+const eur = x => '€' + x.toFixed(2);
+const before = s => { const d = new Date(s + 'T12:00Z'); d.setUTCDate(d.getUTCDate() - 1); return d.toISOString().slice(0, 10); };
+const after = s => { const d = new Date(s + 'T12:00Z'); d.setUTCDate(d.getUTCDate() + 1); return d.toISOString().slice(0, 10); };
+// Every date shown is the day of the valuation. A replayed day ends at midnight UTC, which is the start of the next date; paper days already carry it.
+const asof = s => D && D.paper ? s : after(s);
+const nice = s => new Date(s + 'T12:00').toLocaleDateString('en-GB', {day: 'numeric', month: 'short', year: 'numeric'});
+let win, day, sel = null, picked = [], charted = false, chosen = [], drawn = 0, byCol = null, byRow = null, auto = true, autoPair = true, ahead = '1';
+const S = () => W()[day], sets0 = () => sets[code(ALL)];
+// --- coins: every selection is its own replay, loaded when first asked for ---
+const V = D && D.versus, ALL = V ? V.coins : [], sets = {};
+let coins = [...ALL];
+const picks = () => coins;
+let want = coins;                                                                  // the selection asked for; it may still be loading
+const code = c => ALL.filter(x => c.includes(x)).join('-'), W = () => sets[code(coins)][win];
+const said = (coins = picks()) => coins.length === ALL.length ? 'all ' + ['', 'one', 'two', 'three', 'four', 'five'][ALL.length] + ' coins' : coins.length === 1 ? coins[0] : coins.slice(0, -1).join(', ') + ' and ' + coins.at(-1);
+const total = q => q.reduce((a, b) => a + b, 0);
+function unpack(x) {
+  if (x.windows) return x.windows;
+  // The demo ships one long path per portfolio: cut each window out and restart it at €100.
+  const {rows, dates, lengths, ends} = x.paths, out = {};
+  for (const d of lengths) out[d] = Array.from({length: ends}, (_, k) => {
+    const e = dates.length - ends + 1 + k, s = e - d, two = v => Math.round(v * 100) / 100;
+    return {dates: dates.slice(s, e), rows: rows.map(r => {
+      const g = 100 / r.eq[s - 1], entry = r.a === 'Cash' ? 0 : r.a === 'Bitcoin only' ? 1 : Math.min(3, Object.keys(r.hold).length), inv = r.inv.slice(s, e);
+      const q = {kind: r.kind, f: r.f, a: r.a, hold: r.hold, eq: r.eq.slice(s, e).map(v => two(v * g)), n: r.n[e - 1] - r.n[s - 1] + entry, fee: two((r.fee[e - 1] - r.fee[s - 1]) * g + entry * .15), inv: inv.at(-1), avg: total(inv) / d};
+      if (r.pred) q.pred = r.pred.slice(s, e).map(v => two(v * 100 / r.pred[s - 1]));
+      return q;
+    })};
+  });
+  return out;
+}
+// The files calculated after the nightly run count only if they cover the same start groups and days as this page.
+const fresh = x => JSON.stringify(x.state) === JSON.stringify(D.state);
+// Paper results for a smaller set of coins come as one path per portfolio. Cut them into the same windows as the five-coin results.
+function expand(x) {
+  const k = 1 - (1 - x.slip) * (1 - x.fee), flat = d => Array(d + 1).fill(100);
+  const cut = (g, d) => ({dates: g.dates.slice(0, d + 1), without: g.without, rows: g.rows.map(([kind, f, a, s, v, n, c, p, h, by, b]) => {
+    const q = {kind: x.kinds[kind], f: x.f[f], a: x.a[a]};
+    if (!s) return Object.assign(q, {sold: 100, eq: flat(d), n: 0, fee: 0, inv: 0, avg: 0, hold: {}}, q.kind === 'combo' ? {pred: flat(d)} : {});
+    const inv = v.slice(0, d + 1).map(z => z / 1000);
+    Object.assign(q, {sold: s[d] / 1000, eq: inv.map((z, i) => Math.round(s[i] / 10 / (1 - k * z)) / 100), n: n[d], fee: c[d] / 100, inv: inv[d], avg: total(inv) / (d + 1),
+      hold: d === s.length - 1 ? h : inv[d] > .001 ? {'in coins': inv[d]} : {}});
+    if (p) q.pred = p.slice(0, d + 1).map(z => z / 100);
+    if (n[d]) q.by = by ? by.map(z => z ? z[d] / 100 : 0) : [q.sold - 100];        // with a single coin, that coin is the whole gain
+    if (b && b[d]) q.bad = b[d];
+    return q;
+  })});
+  const out = {};
+  for (const w of Object.keys(sets[code(ALL)])) out[w] = w === 'all' ? x.groups[0].dates.map((_, d) => cut(x.groups[0], d)) : x.groups.filter(g => g.dates.length > +w).map(g => cut(g, +w));
+  return out;
+}
+function pick(c) {
+  const k = code(c), paper = !!D.paper, name = paper ? 'PAPER_COINS' : 'RANKING_COINS', set = () => { if (code(want) !== k) return; coins = ALL.filter(v => c.includes(v)); draw(); };
+  want = ALL.filter(v => c.includes(v));
+  const fail = why => { if (code(want) !== k) return; want = coins; draw(); $('lead').hidden = false; $('lead').textContent = 'The results for ' + c.join(', ') + ' ' + why + '. Showing ' + said() + '.'; };
+  const go = x => { if (paper && !fresh(x)) return fail('are not calculated for the latest night yet'); sets[k] = paper ? expand(x) : unpack(x); set(); };
+  if (sets[k]) return set();
+  if ((window[name] || {})[k]) return go(window[name][k]);
+  $('lead').hidden = false; $('lead').textContent = 'Loading ' + c.join(', ') + '…';
+  const t = document.createElement('script'); t.src = (paper ? 'paper/' : '') + 'coins/' + k + '.js' + (paper ? '?' + D.built : '');
+  t.onload = () => go(window[name][k]);
+  t.onerror = () => fail('could not be loaded');
+  document.head.append(t);
+}
+// The best portfolio for each of five reasons, with all five coins. Calculated by the nightly update, not in the browser.
+function summary() {
+  const box = $('sums'); box.replaceChildren();
+  const all = D.paper ? window.PAPER_SUMMARY : window.RANKING_SUMMARY, at = S().dates.at(-1);
+  const s = !all || !all.coins ? null : D.paper ? (fresh(all) ? all : null) : all.of === D.built ? (all.windows[win] || []).find(x => x.date === at) : null;
+  if (!s || s.picks.some(p => p.after == null)) { $('sumnote').textContent = 'The summary for the latest night is not calculated yet. It follows with the nightly update of this page.'; return; }
+  const days = D.paper ? s.days : +win, over = s.over ?? all.over[win], periods = all.periods || [];
+  const lead = D.paper ? `From the portfolios that started on ${nice(s.start)}, after ${days} full day${days === 1 ? '' : 's'}`
+    : `Over the ${days} day${days === 1 ? '' : 's'} to ${nice(asof(at))}, replayed on real past prices with a fresh €100`;
+  $('sumnote').textContent = `${lead}, with ${said(ALL)}: ${s.pool.toLocaleString('en-GB')} pairings of a forecasting model and a portfolio strategy that traded` + (s.different < s.pool ? `, holding ${s.different.toLocaleString('en-GB')} different portfolios` : '') + `. ${s.ahead.toLocaleString('en-GB')} of the pairings ${s.ahead === 1 ? 'is' : 'are'} ahead of cash.` + (days < 90 ? ' After so few days the order is mostly luck: read this as where things stand, not as advice.' : '');
+  const span = periods.slice(0, -1).join(', ') + (periods.length > 1 ? ' and ' : '') + periods.at(-1) + (periods.at(-1) === 1 ? ' day' : ' days');
+  // Five different portfolios, one for each reason, in this order. Each names its best one that isn't listed yet.
+  // Pairings that held exactly the same portfolio are one suggestion, named after the first; the others are listed under it.
+  const why = {
+    steady: ['Most consistent', (D.paper ? over > 1 ? `the best average rank over the ${over} start days that have a full day` : 'the best rank on the one start day so far; more start days follow' : `the best average rank over ${over === 1 ? 'this date' : 'the ' + over + ' dates up to the one shown'}`) + ', among pairings at least 25% invested on average'
+      + (D.paper || over === 1 ? '' : `. Every date looks back over its own ${over} dates, so a suggestion never changes on a later night`)],
+    ratio: ['Best gain for its risk', 'the most gain per point of worst fall; while nothing has gained, the smallest loss for its fall. Among pairings at least 25% invested on average'],
+    every: ['Ahead in every period', `ahead of cash in the most of these periods, then the highest gain: ${D.paper ? 'after ' : 'over '}${span}${D.paper ? '' : ' to this date'}. Among pairings at least 10% invested on average`],
+    gain: ['Highest gain', 'the most left after selling everything, among pairings at least 10% invested on average'],
+    risk: ['Smallest fall', 'the smallest fall from a peak, among pairings at least 25% invested on average']};
+  // The row says what is true of this pairing: a loss is never called a gain, and "every period" only when it is every one.
+  const lost = p => p.gain <= .005, plain = p => p.why === 'every' ? (p.wins < periods.length ? `Ahead in ${p.wins} of ${periods.length} period${periods.length === 1 ? '' : 's'}` : why.every[0])
+    : p.why === 'gain' && lost(p) ? 'Smallest loss' : p.why === 'ratio' && lost(p) ? 'Smallest loss for its fall' : why[p.why][0];
+  const named = p => plain(p) + (p.after ? ' · next best' : '');
+  const table = make('table', null, 'sumt'), head = make('tr'), wrap = make('div', null, 'scroll'), ul = make('ul', null, 'soft');
+  [['#', '', 1], ['Why', 'name', 1], ['Forecasting model', 'name', 1], ['Input window, days', '', -1], ['Portfolio strategy', 'name', 1], ['Gain after selling', '', -1], ...all.coins.map(c => [c, '', -1]),
+    ['Worst fall', '', -1], ['Gain per point of fall', '', -1], ['Average rank', '', 1], ['Periods ahead', '', -1], ['Fees', '', 1], ['Avg. invested', '', -1], ['Buy & hold', '', -1], ['Fixed mix', '', -1]]
+    .forEach(([h, c, dir], k) => { const th = make('th', h, c); sorter(th, 'sums', k, dir); head.append(th); });
+  table.append(head);
+  const items = s.picks.map((p, i) => {
+    const tr = make('tr'), by = p.by || all.coins.map(() => null), free = p.gain > .005 && p.fall === 0;
+    const st = cell(p.a), tw = p.twins || []; if (tw.length) { const e = make('span', ` +${tw.length} identical`, 'soft'); e.title = 'The same portfolio under other names: ' + tw.map(x => x.join(' + ')).join('; '); st.append(e); }
+    tr.append(make('td', i + 1), make('td', named(p), 'name'), cell(p.f), winTd(p.f, reads(p.f), ''), st, make('td', pct(p.gain, 2), p.gain > .005 ? 'up' : p.gain < -.005 ? 'down' : ''), ...by.map(v => make('td', v == null ? '–' : pct(v, 2))),
+      make('td', pct(p.fall)), make('td', free ? 'no fall' : p.ratio == null ? '–' : p.ratio.toFixed(1)), make('td', p.rank.toFixed(1)), make('td', p.wins + ' of ' + periods.length), make('td', eur(p.fees)), make('td', Math.round(p.inv * 100) + '%'), make('td', pct(p.hold, 2)), make('td', p.mix == null ? '–' : pct(p.mix, 2)));
+    return [tr, [i, named(p), p.f, winKey(reads(p.f)), p.a, p.gain, ...by, p.fall, free ? Infinity : p.ratio, p.rank, p.wins, p.fees, p.inv, p.hold, p.mix ?? null]];
+  });
+  table.append(...sorted('sums', head, items));
+  for (const w in why) ul.append(make('li', `${why[w][0]}: ${why[w][1]}.` + ((s.none || []).includes(w) ? ' No portfolio is left for it: fewer than five different ones traded.' : '')));
+  if (s.picks.some(p => p.after)) ul.append(make('li', 'Next best: the best portfolio for that reason is already listed above, so the next one is named. All five are different portfolios.'));
+  s.picks.forEach((p, i) => { const tw = p.twins || []; if (tw.length) ul.append(make('li', `No. ${i + 1}, identical: ${tw.slice(0, 8).map(x => x.join(' + ')).join('; ')}${tw.length > 8 ? `; and ${tw.length - 8} more` : ''}. ${tw.length === 1 ? 'This pairing' : 'These pairings'} held exactly the same coins on every day, so ${tw.length === 1 ? 'it is' : 'they are'} the same portfolio under another name.`)); });
+  ul.append(make('li', 'Buy & hold and Fixed mix: the two benchmarks over the same days. The fixed mix keeps 57% invested, split equally; the plan compares every method with it.'));
+  ul.append(make('li', `${all.coins[0]} to ${all.coins.at(-1)}: what each coin added to the gain after selling. Together they are that gain.`));
+  box.append(s.picks.length ? wrap : make('p', 'No pairing has traded yet.'), ul); wrap.append(table);
+}
+const key = r => r.f + '|' + r.a, label = r => r.f + ' + ' + r.a;
+const left = (r, i) => r.sold ?? r.eq[i] * (1 - D.cost * r.inv);                 // exact value after selling; the demo only has rounded figures
+const fall = (r, i) => { let p = 100, m = 0; for (let k = 0; k <= i; k++) { p = Math.max(p, r.eq[k]); m = Math.min(m, r.eq[k] / p - 1); } return m * 100; };
+// Equal values share a rank, so idle portfolios don't look ordered.
+function ranks(rows, i) {
+  const v = rows.map(r => Math.round(left(r, i) * 100) / 100), m = new Map();
+  rows.forEach((r, k) => m.set(key(r), 1 + v.filter(x => x > v[k]).length));
+  return m;
+}
+function lines(el, sets, dates) {
+  const W = el.clientWidth || 700, H = +el.getAttribute('height'), R = 58, B = 24, T = 14, all = sets.flatMap(s => s.y).concat(100);
+  const lo = Math.min(...all) - 1, hi = Math.max(...all) + 1, n = Math.max(1, dates.length - 1);
+  const x = i => i / n * (W - R), y = v => T + (hi - v) / (hi - lo) * (H - T - B), ns = 'http://www.w3.org/2000/svg';
+  el.setAttribute('viewBox', `0 0 ${W} ${H}`); el.replaceChildren();
+  const add = (t, a, s) => { const e = document.createElementNS(ns, t); for (const k in a) e.setAttribute(k, a[k]); if (s != null) e.textContent = s; el.append(e); };
+  add('line', {x1: 0, x2: W - R, y1: y(100), y2: y(100), stroke: 'var(--rule)'});
+  add('text', {x: 0, y: H - 4}, nice(dates[0])); add('text', {x: W - R, y: H - 4, 'text-anchor': 'end'}, nice(dates[dates.length - 1]));
+  let ly = [];
+  for (const s of sets) {
+    add('path', {d: 'M' + s.y.map((v, i) => x(i).toFixed(1) + ' ' + y(v).toFixed(1)).join('L'), fill: 'none', stroke: s.c, 'stroke-width': s.w || 1.6, 'stroke-dasharray': s.dash || ''});
+    ly.push({p: y(s.y[s.y.length - 1]) + 4, s});
+  }
+  ly.sort((a, b) => a.p - b.p); ly.forEach((q, k) => { if (k) q.p = Math.max(q.p, ly[k - 1].p + 14); });
+  for (let k = ly.length - 1, top = H - B + 4; k >= 0; k--, top -= 14) { ly[k].p = Math.min(ly[k].p, top); top = ly[k].p; }
+  for (const q of ly) add('text', {x: W - R + 6, y: q.p, style: 'fill:' + q.s.c}, q.s.y[q.s.y.length - 1].toFixed(1));
+  el.setAttribute('aria-label', sets.map(s => s.n + ' ends at ' + s.y[s.y.length - 1].toFixed(1)).join('; '));
+}
+function draw() {
+    const {rows, dates, without = []} = S(), i = dates.length - 1, now = ranks(rows, i), was = day && W()[day - 1].rows.length === rows.length ? ranks(W()[day - 1].rows, i) : null;
+  const order = [...rows].sort((a, b) => now.get(key(a)) - now.get(key(b)) || b.n - a.n || label(a).localeCompare(label(b)));
+  const best = order[0], bh = rows.find(r => r.a === 'Buy & hold'), cash = left(rows.find(r => r.a === 'Cash'), i);
+  // When nothing beat cash, the top of the list is flat at €100. Open on the best one that was really invested instead.
+  const first = left(best, i) > cash + .005 ? best : order.find(r => r.n && r.avg >= .1) || order.find(r => r.n) || best;
+  const cur = rows.find(r => key(r) === (picked.length > 1 ? picked[0] : sel)) || first;
+  const beat = rows.filter(r => left(r, i) > cash + .005).length, idle = rows.filter(r => !r.n && r.a !== 'Cash').length;
+  // Methods that held exactly the same coins on every day are one portfolio under several names: the same value each day, trades, fees and holdings.
+  const sig = r => r.n ? JSON.stringify([r.eq, r.sold ?? null, r.n, r.fee, r.hold, r.by ?? null]) : null, same = new Map();
+  for (const r of rows) { const k = sig(r); if (k) same.set(k, [...(same.get(k) || []), r]); }
+  const twins = r => r.n ? same.get(sig(r)).filter(x => x !== r) : [], listed = (tw, n) => tw.slice(0, n).map(label).join('; ') + (tw.length > n ? `; and ${tw.length - n} more` : '');
+  const full = D.paper ? i : dates.length;                                         // paper days: the first one only has the opening trades
+  const tie = rows.filter(r => now.get(key(r)) === 1).length;
+  $('title').textContent = tie > 1 ? (left(best, i) <= cash + .005 ? 'Nothing beat cash' : tie + ' portfolios share the lead') : best.a === 'Cash' ? 'Cash is ahead' : label(best) + ' leads';
+  if (D.paper && !full) $('title').textContent = 'Just opened: no results yet';
+  $('lead').textContent = D.paper && !full ? `${nice(dates[i])}: the opening trades were made. ${rows.length - idle - 1} of ${rows.length} portfolios bought coins. Until the first full day has passed, differences are only trading costs.`
+    : `${nice(asof(dates[i]))}, after ${full} full day${full > 1 ? 's' : ''}, using ${said()}. ${beat} of ${rows.length} portfolios beat simply holding cash, and ${idle} made no trades.` + (full < 90 ? ' A window this short shows mostly luck.' : '');
+  const joins = without.length && W().find(g => !g.without?.length);
+  const notes = without.length ? [`${without.join(' and ')} ${without.length > 1 ? 'are' : 'is'} missing here: a calculation error affected the group that started on ${nice(dates[0])}.` + (joins ? ` Corrected results are in the group that started on ${nice(joins.dates[0])}: use the arrows.` : Object.values(sets0()).flat().some(g => !g.without?.length) ? ' Corrected results are under the buttons with a number of days.' : '')] : [];
+  const later = D.paper ? D.forecasters.filter(f => !rows.some(r => r.f === f)) : [];    // models that joined paper trading after this start group began
+  if (later.length) { const since = later.map(f => (D.joined || {})[f]).filter(Boolean).sort()[0], many = later.length > 1;
+    notes.push(`${andList(later)} joined paper trading ${since ? 'on ' + nice(since) : 'later'}, so ${many ? 'they are' : 'it is'} not in this start group. To see ${many ? 'them' : 'it'}, choose a number of days under Period and a start group from that date.`); }
+  $('notice').hidden = !notes.length; $('notice').textContent = notes.join(' ');
+  if (picked.length > 1) $('pick').textContent = 'Comparing ' + picked.length + ' portfolios (figures: ' + label(cur) + ')'; else $('pick').replaceChildren(term(cur.f), ' + ', term(cur.a));
+  $('clear').hidden = !picked.length;
+  // A paper portfolio opens with €100 on its first date, so its line starts there; the opening costs show up in the next point.
+  const open0 = D.paper && full, from = q => [100, ...(open0 ? q.slice(1) : q)], cut = r => from(r.eq), axis = D.paper ? (full ? dates : [dates[0], dates[0]]) : [before(dates[0]), ...dates].map(asof);
+  const sets = [{n: 'Buy & hold', y: cut(bh), c: 'var(--soft)', dash: '2 4'}];
+  const many = picked.map(k => rows.find(r => key(r) === k)).filter(Boolean);
+  if (many.length > 1) many.forEach((r, k) => {
+    if (r.pred) sets.push({n: r.f + ' + ' + r.a + ', predicted', y: from(r.pred), c: `var(--c${k})`, dash: '7 4'});
+    sets.push({n: label(r) + (r.pred ? ', actual' : ', actual (no forecast)'), y: cut(r), c: `var(--c${k})`, w: 2.4});
+  });
+  else if (cur.pred) sets.push({n: 'Predicted', y: from(cur.pred), c: 'var(--c1)', dash: '7 4', w: 2});
+  if (many.length < 2 && cur !== bh) sets.push({n: 'Actual', y: cut(cur), c: 'var(--c0)', w: 2.4});
+  lines($('chart'), sets, axis);
+  $('key').replaceChildren(...[...sets].reverse().map(s => { const e = make('span', s.n); e.style.cssText = `--c:${s.c};--s:${s.dash ? 'dashed' : 'solid'}`; return e; }));
+  $('note').textContent = many.length < 2 && !cur.n ? 'This portfolio never traded in this window, so it stayed at €100.' : many.length > 1 || cur.pred ? 'Predicted: what the forecasts promised for the coins held, compounded day by day, before costs. A wide gap means the forecasts were wrong or fees ate the gain.' : 'No predicted line: this portfolio doesn\u2019t forecast returns.';
+  if (cur === first && first !== best && many.length < 2 && first.avg >= .1) $('note').textContent = 'Nothing beat cash, so this is the best portfolio that was at least 10% invested on average. ' + $('note').textContent;
+  const f = [['Rank', now.get(key(cur)) + ' of ' + rows.length], ['Left after selling', eur(left(cur, i))], ['Actual value', eur(cur.eq[i])], ['Predicted value', cur.pred ? eur(cur.pred[i]) : 'no forecast'], ['Buy & hold, after selling', eur(left(bh, i))], ['Worst fall', pct(fall(cur, i))], ['Trades, fees', cur.n + ', ' + eur(cur.fee)]];
+  if (cur.bad) f.push(['Failed days', cur.bad + ' (holdings left as they were)']);
+  f.push(['Held that evening', Object.entries(cur.hold).map(([k, v]) => k + ' ' + Math.round(v * 100) + '%').join(', ') || 'cash only']);
+  if (twins(cur).length) f.push(['Identical portfolios', listed(twins(cur), 6)]);
+  $('facts').replaceChildren(...f.map(([k, v]) => { const d = make('div'); d.append(make('dt', k), make('dd', v)); return d; }));
+  const q = $('q').value.toLowerCase(), kd = $('kind').value;
+  const list = order.filter(r => label(r).toLowerCase().includes(q) && (!kd || (kd === 'traded' ? r.n || r.a === 'Cash' || r === cur : (r.kind === 'combo') === (kd === 'combo'))));
+  const quiet = kd === 'traded' ? order.length - order.filter(r => r.n || r.a === 'Cash').length : 0;
+  const traded = rows.filter(r => r.n).length;
+  $('count').textContent = list.length + ' shown' + (quiet ? `. ${quiet} never traded and stayed at €100: choose “All portfolios” to see them.` : '.')
+    + (same.size < traded ? ` The ${traded} that traded hold ${same.size} different portfolios: “=3” after a strategy means three others held exactly the same.` : '');
+  $('rows').replaceChildren(...sorted('rows', headOf('rows'), list.map(r => {
+    const tr = make('tr', null, 'go' + (r.kind === 'combo' ? '' : ' ref') + (r === cur ? ' on' : '')), g = left(r, i) - 100, k = now.get(key(r)), d = was ? was.get(key(r)) - k : 0;
+    const nm = cell(r.f), st = cell(r.a, 'name strat'), sp = split(r); tr.tabIndex = 0; tr.setAttribute('aria-label', 'Show ' + label(r)); tr.onkeydown = e => { if (e.key === 'Enter' && e.target === tr) tr.click(); }; if (r.bad) nm.append(make('span', ` ⚠ failed on ${r.bad} day${r.bad > 1 ? 's' : ''}`, 'down'));
+    const tw = twins(r); if (tw.length) { const e = make('span', ' =' + tw.length, 'soft'); e.title = 'The same portfolio as: ' + listed(tw, 12); st.append(e); }
+    const c = make('input'), ct = make('td'); c.type = 'checkbox'; c.checked = picked.includes(key(r)); c.disabled = !c.checked && picked.length >= 5; c.setAttribute('aria-label', 'Compare ' + label(r)); c.onclick = e => { e.stopPropagation(); picked = c.checked ? [...picked, key(r)] : picked.filter(x => x !== key(r)); if (picked.length === 1) sel = picked[0]; draw(); }; ct.onclick = e => e.stopPropagation(); ct.append(c);
+    tr.append(ct, make('td', k), make('td', d ? (d > 0 ? '▲ ' : '▼ ') + Math.abs(d) : '–', d > 0 ? 'up' : d < 0 ? 'down' : ''), nm, winTd(r.f), st, make('td', eur(left(r, i))), make('td', pct(g), g > .05 ? 'up' : g < -.05 ? 'down' : ''), ...coinTds(sp),
+      make('td', pct(left(r, i) - left(bh, i)), 'wide'), make('td', pct(fall(r, i))), make('td', eur(r.fee), 'wide'), make('td', r.n || 'none'), make('td', Math.round(r.avg * 100) + '%', 'wide'));
+    tr.onclick = () => { sel = key(r); picked = []; draw(); scrollTo({top: 0}); };
+    return [tr, [null, k, d, r.f, winKey(reads(r.f)), r.a, left(r, i), g, ...sp, left(r, i) - left(bh, i), fall(r, i), r.fee, r.n, r.avg]];
+  })));
+  const cells = rows.filter(r => r.kind === 'combo'), mx = Math.max(1, ...cells.map(r => Math.abs(left(r, i) - 100)));
+  const num = x => pct(x).replace('%', '');
+  const shade = (td, g) => { td.style.background = `color-mix(in srgb, var(--${g >= 0 ? 'gain' : 'loss'}) ${Math.round(Math.min(1, Math.abs(g) / mx) * 70)}%, var(--bg))`; return td; };
+  const sum = list => shade(make('td', num(mean(list.map(r => left(r, i) - 100))), 'sum'), mean(list.map(r => left(r, i) - 100)));
+  const real = cells.filter(r => !/control/.test(r.f));
+  // Best at the top left: rows by one strategy (or their average), columns by one model (or their average).
+  const gain = list => mean(list.map(r => left(r, i)));
+  const present = D.allocators.filter(a => cells.some(r => r.a === a)); if (!present.includes(byCol)) byCol = null;
+  const fcs = D.forecasters.filter(f => cells.some(r => r.f === f)).sort((x, y) => gain(cells.filter(r => r.f === y && (!byCol || r.a === byCol))) - gain(cells.filter(r => r.f === x && (!byCol || r.a === byCol))));
+  const als = [...present].sort((x, y) => gain((byRow ? cells : real).filter(r => r.a === y && (!byRow || r.f === byRow))) - gain((byRow ? cells : real).filter(r => r.a === x && (!byRow || r.f === byRow))));
+  const sorter = (text, cls, on, mark, tip, go) => { const t = make('th', null, cls), b = make('button', text + (on ? ' ' + mark : '')); b.setAttribute('aria-pressed', String(on)); b.title = tip; b.onclick = () => { go(); draw(); }; t.append(b); return t; };
+  // Benchmark strategies come first, then the real strategies that need no forecast. Each is one portfolio with one result for every model.
+  const open = r => () => { sel = key(r); picked = []; charted = true; draw(); scrollTo({top: 0}); };
+  const short = {'Reinforcement learning': 'RL', 'Fixed mix, 57% invested': 'Fixed mix 57%', 'Multi-period (MPC)': 'MPC', 'Threshold & equal weight': 'Thresh. & equal', 'Threshold, no band': 'Thresh., no band', 'Black-Litterman': 'Black-Litt.', 'Conformal sizing': 'Con\u00adformal', 'Volatility targeting': 'Volat. target', 'Drawdown control': 'Draw\u00addown', 'Regime switching': 'Regime switch', 'Mean-variance': 'Mean-var.', 'Ensemble of seven': 'Ensem. of 7', 'Risk parity (ERC)': 'Parity ERC', 'Risk parity (HRP)': 'Parity HRP'};
+  const single = kind => rows.filter(r => r.kind === kind).sort((x, y) => left(y, i) - left(x, i)), base = [...single('control'), ...single('any')];
+  const baseHead = base.map(r => { const t = make('th', null, marked(r.a).trim()), b = make('button', short[r.a] || r.a); b.title = 'Show ' + r.a; b.onclick = open(r); t.append(b); return t; });
+  const baseSum = base.map(r => { const g = left(r, i) - 100, td = make('td', r.n ? num(g) : '–', 'sum'); return r.n ? shade(td, g) : td; });
+  const baseSpan = base.map(r => { const g = left(r, i) - 100, td = make('td', 'same for every model', 'span'); td.rowSpan = D.forecasters.length + 2; return r.n ? shade(td, g) : td; });
+  for (const q of [baseHead, baseSum, baseSpan]) { q[single('control').length - 1].classList.add('edge'); if (single('any').length) q.at(-1).classList.add('edge2'); }
+  const head = make('tr'); head.append(make('th', '', 'name'), sorter('Model average', 'sum', !byCol, '▼', 'Sort models by their average', () => byCol = null), ...baseHead, ...als.map(a => sorter(short[a] || a, '', byCol === a, '▼', 'Sort models by ' + a, () => byCol = a)));
+  const foot = make('tr'); foot.append(sorter('Strategy average', 'name sum', !byRow, '▶', 'Sort strategies by their average', () => byRow = null), sum(real), ...baseSum, ...als.map(a => sum(real.filter(r => r.a === a))));
+  // Two benchmarks among the models. Each is one portfolio, so it has one result for all strategies.
+  const bench = rows.filter(r => r.a === 'Buy & hold' || /^SMA 20\/50 rule/.test(r.f)).map(r => {
+    const g = left(r, i) - 100, name = r.a === 'Buy & hold' ? r.a : r.f, show = r.n ? num(g) : '–', tr = make('tr', null, 'bench'), td = make('td'), b = make('button', show + ' whatever the strategy');
+    b.setAttribute('aria-label', 'Show benchmark ' + name + ', ' + pct(g)); b.onclick = open(r);
+    td.colSpan = als.length; if (r.n) shade(td, g); td.append(b);
+    const th = make('th', name, 'name' + marked(name));
+    tr.append(th, r.n ? shade(make('td', show, 'sum'), g) : make('td', show, 'sum'), td);
+    return {g: g + 100, top: true, tr};
+  });
+  const lined = fcs.map(fc => {
+    const tr = make('tr'), th = sorter(fc, 'name' + marked(fc), byRow === fc, '▶', 'Sort strategies by ' + fc, () => byRow = fc);
+    if (reads(fc) != null) { const w = make('small', ' ' + days(reads(fc)) + ' d', 'soft'); w.title = 'Input window: ' + wnote(fc); th.firstChild.append(w); }
+    tr.append(th, sum(cells.filter(r => r.f === fc)));
+    for (const a of als) {
+      const r = cells.find(c => c.f === fc && c.a === a), g = left(r, i) - 100, td = make('td'), b = make('button', (r.n ? num(g) : '–') + (r.bad ? ' ⚠' : ''));
+      if (r.n) shade(td, g);
+      b.setAttribute('aria-label', label(r) + ' ' + pct(g)); b.onclick = open(r);
+      td.append(b); tr.append(td);
+    }
+    return {g: gain(cells.filter(r => r.f === fc && (!byCol || r.a === byCol))), top: !!marked(fc), tr};
+  });
+  const body = [...lined, ...bench].sort((x, y) => y.top - x.top || y.g - x.g).map(x => x.tr);
+  body[0].children[1].after(...baseSpan); body[bench.length + lined.filter(x => x.top).length - 1].classList.add('last');
+  $('grid').replaceChildren(head, foot, ...body);
+  $('prev').disabled = !day; $('next').disabled = day === W().length - 1; $('day').value = day;
+  if (view === 'models') $('title').textContent = headline(rankModels());
+  if (view === 'strats') { const ahead = rankStrats(); $('title').textContent = D.paper && !full ? 'Just opened: no results yet' : ahead + ' is ahead on average'; }   // the table is always rebuilt, also for the opening trades
+  if (view === 'fc') $('title').textContent = 'Forecasts against reality';
+  if (view === 'sum') { $('title').textContent = D.paper ? 'Suggestions so far' : 'Suggestions from past prices'; $('notice').hidden = true; summary(); }
+  $('lead').hidden = view === 'fc' || view === 'models' || view === 'sum';
+  document.body.classList.toggle('big', view === 'grid');
+  $('top').hidden = !(view === 'rank' || (view === 'grid' && charted)); if (view === 'fc') compare();
+  for (const v of ['rank', 'models', 'strats', 'grid', 'fc', 'sum']) $('v-' + v).hidden = v !== view;
+  // The filters that mean something in this view. The paper summary covers every date and coin selection, so it has none.
+  $('lv-win').hidden = view === 'fc' || (view === 'sum' && !!D.paper); $('lv-day').hidden = view === 'sum' && !!D.paper; $('lv-coins').hidden = view === 'sum';
+  $('filters').hidden = view === 'sum' && !!D.paper; $('legend').hidden = view === 'sum';
+  for (const x of document.querySelectorAll('.since')) (x.querySelector('.lbl') || x).textContent = D.paper && win !== 'all' ? 'vs start a day earlier' : 'Since day before';
+  for (const b of $('coins').children) { const on = coins.includes(b.textContent); if (b.textContent !== 'All') { b.setAttribute('aria-pressed', String(on)); b.disabled = on && coins.length === 1; } else b.disabled = coins.length === ALL.length; }
+  for (const b of document.querySelectorAll('.which')) b.textContent = said();
+  for (const g of ['win', 'view']) for (const b of $(g).children) b.setAttribute('aria-pressed', String(b.dataset.v === (g === 'win' ? win : view)));
+  // The fair test ends on the date chosen above, so its number of days follows that date.
+  const fd = upTo() - fairFrom(upTo()); for (const o of document.querySelectorAll('#len option[value=fair], #len2 option[value=fair]')) o.textContent = `${nice(V.fair)} on, the fair test (${fd} day${fd === 1 ? '' : 's'})`;
+}
+// --- forecasts against the truth ------------------------------------------
+const NONE = 'No change', zero = V && V.actual.map(r => r.map(() => 0));
+const model = m => m === NONE ? zero : V.models[m];
+// Paper days carry the date of the trade; the last full day of prices is the one before.
+// The days compared: up to the date chosen above, from the first fair day or as many days back as asked for (fewer if the data starts later).
+const upTo = (back = 0) => { const at = S().dates.at(-1); return V.dates.indexOf(D.paper ? before(at) : at) + 1 - back; };
+const fairFrom = b => { const f = V.fair ? V.dates.findIndex(x => x >= V.fair) : -1; return f < 0 ? b : Math.min(f, b); };
+function span(back = 0) { const b = upTo(back), v = $('len').value; return [v === 'fair' ? fairFrom(b) : Math.max(0, b - v), b]; }
+// Two-sided p-value of Student's t, by the continued fraction for the incomplete beta function.
+function tp(t, v) {
+  const x = v / (v + t * t), a = v / 2, b = .5;
+  const lg = z => { const c = [76.18009172947146, -86.50532032941677, 24.01409824083091, -1.231739572450155, .001208650973866179, -5.395239384953e-6]; let y = z, s = 1.000000000190015; for (const q of c) s += q / ++y; const u = z + 5.5; return (z + .5) * Math.log(u) - u + Math.log(2.5066282746310005 * s / z); };
+  const cf = (x, a, b) => { let c = 1, d = 1 / (1 - (a + b) * x / (a + 1)), h = d; for (let m = 1; m < 300; m++) { let n = m * (b - m) * x / ((a + 2 * m - 1) * (a + 2 * m)); d = 1 / (1 + n * d); c = 1 + n / c; h *= d * c; n = -(a + m) * (a + b + m) * x / ((a + 2 * m) * (a + 2 * m + 1)); d = 1 / (1 + n * d); c = 1 + n / c; h *= d * c; if (Math.abs(d * c - 1) < 1e-12) break; } return h; };
+  const k = Math.exp(lg(a + b) - lg(a) - lg(b) + a * Math.log(x) + b * Math.log(1 - x));
+  return t === 0 ? 1 : x < (a + 1) / (a + b + 2) ? k * cf(x, a, b) / a : 1 - k * cf(1 - x, b, a) / b;
+}
+// Diebold-Mariano on the daily loss averaged over the coins, which move together and so count as one
+// observation a day. Newey-West variance; Harvey-Leybourne-Newbold correction; Student's t.
+function dm(A, B, power, back) {
+  const [s, e] = span(back), use = coins.map(c => ALL.indexOf(c)), a = model(A), b = model(B), n = e - s, loss = (m, t) => total(use.map(j => Math.abs(V.actual[t][j] - m[t][j]) ** power)) / use.length;
+  const la = [], lb = []; for (let t = s; t < e; t++) { la.push(loss(a, t)); lb.push(loss(b, t)); }
+  const d = la.map((x, t) => x - lb[t]), m = mean(d), L = Math.floor(Math.cbrt(n));
+  let v = d.reduce((q, x) => q + (x - m) ** 2, 0) / n;
+  for (let l = 1; l <= L; l++) { let g = 0; for (let t = l; t < n; t++) g += (d[t] - m) * (d[t - l] - m); v += 2 * (1 - l / (L + 1)) * g / n; }
+  const out = {n, la: mean(la), lb: mean(lb), stat: NaN, p: NaN};
+  if (n >= 10 && v > 1e-18) { out.stat = m / Math.sqrt(v / n) * Math.sqrt((n - 1) / n); out.p = tp(out.stat, n - 1); }
+  return out;
+}
+const pv = p => isNaN(p) ? '–' : p < .001 ? '<0.001' : p.toFixed(3);
+// --- one half of the pairing at a time --------------------------------------
+const mean = q => q.reduce((a, b) => a + b, 0) / q.length;
+const order = q => { const o = q.map((v, i) => [v, i]).sort((a, b) => a[0] - b[0]), out = []; for (let i = 0; i < o.length;) { let j = i; while (j < o.length && o[j][0] === o[i][0]) j++; for (let k = i; k < j; k++) out[o[k][1]] = (i + j - 1) / 2; i = j; } return out; };
+function corr(a, b) { const x = order(a), y = order(b), p = mean(x), q = mean(y); let n = 0, u = 0, v = 0; x.forEach((c, i) => { n += (c - p) * (y[i] - q); u += (c - p) ** 2; v += (y[i] - q) ** 2; }); return u && v ? n / Math.sqrt(u * v) : NaN; }
+const places = list => new Map(list.map(([k, v]) => [k, 1 + list.filter(x => +x[1].toFixed(6) > +v.toFixed(6)).length]));       // higher is better, ties share a rank
+const step = (k, now, was) => { const d = was ? was.get(k) - now.get(k) : 0; return make('td', d ? (d > 0 ? '▲ ' : '▼ ') + Math.abs(d) : '–', d > 0 ? 'up' : d < 0 ? 'down' : ''); };
+const byModel = (rows, f) => rows.filter(r => r.kind === 'combo' && r.f === f);
+function rankModels() {
+  const names = [...Object.keys(V.models), NONE], score = back => new Map(names.map(m => { const q = dm(m, NONE, 2, back); return [m, {q, skill: (q.la / q.lb - 1) * 100}]; }));
+  const now = score(0), was = day ? score(1) : null, at = x => places([...x].map(([m, v]) => [m, -v.skill])), a = at(now), b = was && at(was), [s, e] = span(), {rows, dates} = S(), last = dates.length - 1;
+  const use = coins.map(c => ALL.indexOf(c)), flat = q => q.slice(s, e).flatMap(x => use.map(j => x[j])), truth = flat(V.actual);
+  $('mrows').replaceChildren(...sorted('mrows', headOf('mrows'), names.sort((x, y) => a.get(x) - a.get(y)).map(m => {
+    const f = flat(model(m)), v = now.get(m), tr = make('tr', null, m === NONE ? 'ref' : ''), c = corr(f, truth), g = byModel(rows, m).map(r => left(r, last) - 100);
+    const bc = avgSplit(byModel(rows, m)), hit = f.map((x, k) => [x, truth[k]]).filter(q => q[0]).map(q => +(Math.sign(q[0]) === Math.sign(q[1])));   // a forecast of exactly zero names no direction
+    const fit = winTd(m, fitted(m)); if (fitted(m) == null && /Pretrained/.test(wnote(m))) fit.textContent = 'pretrained';
+    tr.append(make('td', a.get(m)), step(m, a, b), cell(m), winTd(m), fit, make('td', m === NONE ? '0%' : pct(v.skill, 2), v.q.p < .05 ? (v.skill < 0 ? 'up' : 'down') : ''), make('td', m === NONE ? '–' : pv(v.q.p)),
+      make('td', isNaN(c) ? '–' : (c < 0 ? '−' : '+') + Math.abs(c).toFixed(3)), make('td', hit.length ? (mean(hit) * 100).toFixed(1) + '%' : '–'), make('td', g.length ? pct(mean(g)) : '–', 'wide'), ...coinTds(g.length ? bc : bc.map(() => null)));
+    return [tr, [a.get(m), b ? b.get(m) - a.get(m) : 0, m, winKey(reads(m)), winKey(fitted(m)), m === NONE ? 0 : v.skill, m === NONE ? NaN : v.q.p, c, hit.length ? mean(hit) : NaN, g.length ? mean(g) : NaN, ...(g.length ? bc : bc.map(() => null))]];
+  })));
+  return {m: names[0], p: now.get(names[0]).q.p, days: e - s, tried: names.length - 1};
+}
+// A model is only called better when chance is an unlikely explanation, also after picking the best of all of them.
+function headline({m, p, days, tried}) {
+  const fresh = D.paper ? `Made during the experiment: ${V.dates.slice(...span()).filter(x => x > D.start).length} of these ${days} forecasts. The rest are for earlier days, calculated afterwards. ` : '';
+  const sure = m !== NONE && p < .05 / tried;
+  $('mnote').textContent = fresh + (m === NONE ? '' : sure ? `${m} has a reliably smaller error than “no change”, also after testing ${tried} models.`
+    : `${m} has the smallest error, but with ${tried} models tested that may be luck (p = ${pv(p)}; below ${(.05 / tried).toFixed(3)} would be convincing).`);
+  return m === NONE ? 'No model beats “no change”' : D.paper && D.full < 30 ? 'Too early to name the best forecaster' : sure ? m + ' forecasts best' : 'No model reliably beats “no change”';
+}
+function rankStrats() {
+  const last = S().dates.length - 1, group = rows => { const m = new Map(); for (const r of rows) if ((r.kind === 'combo' && !/control/.test(r.f)) || r.kind === 'any') m.set(r.a, [...(m.get(r.a) || []), r]); return m; };
+  const avg = g => mean(g.map(r => left(r, last) - 100)), at = m => places([...m].map(([k, g]) => [k, avg(g)]));
+  const g = group(S().rows), a = at(g), b = day && W()[day - 1].rows.length === S().rows.length ? at(group(W()[day - 1].rows)) : null;
+  const list = [...g.keys()].sort((x, y) => a.get(x) - a.get(y));
+  $('srows').replaceChildren(...sorted('srows', headOf('srows'), list.map(k => {
+    const q = g.get(k), v = q.map(r => left(r, last) - 100), m = avg(q), bc = avgSplit(q), tr = make('tr', null, q.length === 1 ? 'ref' : '');
+    tr.append(make('td', a.get(k)), step(k, a, b), cell(k), make('td', pct(m, 2), m > .005 ? 'up' : m < -.005 ? 'down' : ''), ...coinTds(bc), make('td', q.length > 1 ? pct(Math.min(...v)) + ' to ' + pct(Math.max(...v)) : q[0].n ? 'single result, no forecast' : 'never traded'), make('td', v.filter(x => x > .005).length + ' of ' + v.length, 'wide'),
+      make('td', pct(mean(q.map(r => fall(r, last))))), make('td', eur(mean(q.map(r => r.fee))), 'wide'), make('td', mean(q.map(r => r.n)).toFixed(1)), make('td', Math.round(mean(q.map(r => r.avg)) * 100) + '%', 'wide'));
+    return [tr, [a.get(k), b ? b.get(k) - a.get(k) : 0, k, m, ...bc, Math.min(...v), v.filter(x => x > .005).length / v.length, mean(q.map(r => fall(r, last))), mean(q.map(r => r.fee)), mean(q.map(r => r.n)), mean(q.map(r => r.avg))]];
+  })));
+  return list.find(k => g.get(k).some(r => r.n)) || list[0];  // an idle strategy doesn't lead
+}
+// The comparison opens on the three models with the smallest error over the chosen period and coins, next to two benchmarks:
+// the bot's own signal and the random control. It follows the period, date and coins until a model is picked by hand.
+const BENCH = ['SMA 20/50 gap', 'Random (control)'];
+function best() {
+  const real = Object.keys(V.models).filter(m => !BENCH.includes(m)).map(m => { const q = dm(m, NONE, 2); return [m, q.la / q.lb]; })
+    .filter(x => x[1] === x[1]).sort((a, b) => a[1] - b[1]).slice(0, 3).map(x => x[0]);
+  return [...real, ...BENCH.filter(m => V.models[m]), NONE];
+}
+// --- forecasts for many days ahead ------------------------------------------
+// One path per model and evening: the next HZ.steps days, forecast in one go on that evening. "No change" is a path of zeros.
+const HZ = window.HORIZONS && window.HORIZONS.models ? window.HORIZONS : null;
+const hpath = (m, o) => m === NONE ? Array.from({length: HZ.steps}, () => HZ.coins.map(() => 0)) : (HZ.models[m] || [])[o] || null;
+// What a forecast of h days from evening o said each selected coin would gain in all, and what it gained; null until those days are over by day e.
+function totals(m, o, h, e) {
+  const v = V.dates.indexOf(HZ.evenings[o]), p = hpath(m, o);
+  if (v < 0 || !p || v + h > e - 1) return null;
+  return coins.map(c => { const j = HZ.coins.indexOf(c), k = ALL.indexOf(c); let f = 1, a = 1; for (let t = 0; t < h; t++) { f *= 1 + p[t][j]; a *= 1 + V.actual[v + 1 + t][k]; } return [f - 1, a - 1]; });
+}
+// The squared error of that total, averaged over every forecast of h days that has ended by day e, and how many there are.
+function miss(m, h, e) {
+  let sum = 0, n = 0;
+  HZ.evenings.forEach((_, o) => { const t = totals(m, o, h, e); if (t) { sum += mean(t.map(([f, a]) => (f - a) ** 2)); n++; } });
+  return {err: n ? sum / n : NaN, n};
+}
+function compareMany() {
+  const h = +$('hlen').value, e = upTo(), o = HZ.evenings.indexOf(V.dates[e - h - 1]), none = miss(NONE, h, e);
+  if (auto) chosen = [...Object.keys(HZ.models).filter(m => !BENCH.includes(m) && V.models[m]).map(m => [m, miss(m, h, e).err]).filter(x => x[1] === x[1]).sort((a, b) => a[1] - b[1]).slice(0, 3).map(x => x[0]),
+    ...BENCH.filter(m => HZ.models[m]), NONE];
+  $('auto3').hidden = auto;
+  const use = coins.map(c => HZ.coins.indexOf(c)), act = coins.map(c => ALL.indexOf(c)), shown = chosen.filter(m => m !== NONE).slice(0, 5);
+  const line = (rows, idx) => { let v = 100; return [100, ...rows.map(r => +(v *= 1 + total(idx.map(j => r[j])) / idx.length).toFixed(3))]; };
+  const real = line(V.actual.slice(Math.max(0, e - h), e), act);
+  const sets = [...shown.filter(m => o >= 0 && hpath(m, o)).map(m => ({n: m, y: line(hpath(m, o).slice(0, h), use), c: `var(--c${shown.indexOf(m)})`, dash: '7 4', w: 2})), {n: 'Actual', y: real, c: 'var(--ink)', w: 2.6}];
+  lines($('chart2'), sets, [before(V.dates[Math.max(0, e - h)]), ...V.dates.slice(Math.max(0, e - h), e)].map(after));
+  $('key2').replaceChildren(...[...sets].reverse().map(q => { const x = make('span', q.n); x.style.cssText = `--c:${q.c};--s:${q.dash ? 'dashed' : 'solid'}`; return x; }));
+  $('manynote').textContent = (o < 0 ? `No forecast of ${h} days was kept for the evening of ${nice(V.dates[e - h - 1] || V.dates[0])}: they go back ${HZ.evenings.length} evenings. Choose a later date or a shorter forecast. ` : '')
+    + `The first columns are about the ${h} days in the chart. The last one takes all ${none.n} forecasts of ${h} days that have ended by the chosen date, one from each evening, and measures how far the forecast of the total gain was off, against always forecasting no change: below zero is better. `
+    + `Those periods overlap, so they hold only about ${Math.max(1, Math.round(none.n / h))} separate ones. That is too few for a test; one day ahead has the test.`;
+  $('hrows').replaceChildren(...chosen.map(m => {
+    const p = o < 0 ? null : hpath(m, o), q = miss(m, h, e), tr = make('tr', null, m === NONE ? 'ref' : ''), f = p ? line(p.slice(0, h), use).at(-1) - 100 : null, a = real.at(-1) - 100;
+    tr.append(cell(m), make('td', m === NONE ? 'always zero' : HZ.how[m] || '–', 'name'), make('td', f == null ? '–' : pct(f, 2)), make('td', o < 0 ? '–' : pct(a, 2)), make('td', f == null ? '–' : pct(f - a, 2)),
+      make('td', m === NONE ? '0%' : q.n ? pct((q.err / none.err - 1) * 100) : '–'));
+    return tr; }));
+}
+function compare() {
+  $('len2').value = $('len').value;
+  const many = !!HZ && ahead === 'many';
+  for (const b of $('ahead').children) b.setAttribute('aria-pressed', String(b.dataset.v === (many ? 'many' : '1')));
+  $('len').parentElement.hidden = many; $('hlen').parentElement.hidden = !many; $('dmbox').hidden = many; $('manybox').hidden = !many;
+  $('fcnote').textContent = many
+    ? `Many days ahead: on the evening before the period starts, each model forecasts all of its days in one go and is not told what happens in between. A dashed line is that single forecast; the solid line is the real price, averaged over ${said()}. The period ends on the day chosen above. It opens on the three models whose forecasts of this length were least off, next to two benchmarks: the bot's own signal (SMA 20/50 gap) and the random control. To compare others, deselect one first: the chart holds five lines.`
+    : `One day ahead: every evening each model forecasts the next day, and a dashed line strings those forecasts together. The solid line is the real price, averaged over ${said()}. Both this chart and the test below end on the day chosen above. It opens on the three models with the smallest error over the period chosen below, next to two benchmarks: the bot's own signal (SMA 20/50 gap) and the random control. To compare others, deselect one first: the chart holds five lines.`;
+  if (many) compareMany();
+  const marks = () => { for (const b of $('models').children) { const on = chosen.includes(b.textContent); b.setAttribute('aria-pressed', String(on)); b.disabled = !on && b.textContent !== NONE && chosen.filter(m => m !== NONE).length >= 5; } };   // five lines at most; "no change" draws none
+  if (many) return marks();
+  if (auto) { chosen = best(); if (autoPair) { $('ma').value = chosen[0]; $('mb').value = NONE; } }
+  $('auto3').hidden = auto; marks();
+  const [s, e] = span(), use = coins.map(c => ALL.indexOf(c)), day1 = r => total(use.map(j => r[j])) / use.length;
+  const path = m => { let v = 100; return [100, ...m.slice(s, e).map(r => +(v *= 1 + day1(r)).toFixed(3))]; };
+  const some = chosen.filter(m => m !== NONE).slice(0, 5);
+  const sets = [...some.map((m, k) => ({n: m, y: path(V.models[m]), c: `var(--c${k})`, dash: '7 4', w: 2})), {n: 'Actual', y: path(V.actual), c: 'var(--ink)', w: 2.6}];
+  lines($('chart2'), sets, [before(V.dates[s]), ...V.dates.slice(s, e)].map(after));
+  $('key2').replaceChildren(...[...sets].reverse().map(q => { const x = make('span', q.n); x.style.cssText = `--c:${q.c};--s:${q.dash ? 'dashed' : 'solid'}`; return x; }));
+  const A = $('ma').value, B = $('mb').value, pw = +$('loss').value, r = dm(A, B, pw), better = r.stat < 0 ? A : B, u = pw === 2 ? 1e4 : 100;
+  $('verdict').textContent = A === B ? 'Choose two different models.' : r.n < 10 ? 'Too few days to test: at least 10 are needed.' : isNaN(r.p) ? 'The two models make the same errors.'
+    : r.p < .05 ? `${better} forecast better over these ${r.n} days (p ${r.p < .001 ? '' : '= '}${pv(r.p)}).` + (r.n < 60 ? ' Few days, so treat it as a hint.' : '') : `No reliable difference between ${A} and ${B} over these ${r.n} days (p ${r.p < .001 ? '' : '= '}${pv(r.p)}).`;
+  const un = pw === 2 ? ' (×10⁻⁴)' : ' (%)';
+  $('dm').replaceChildren(...[['DM statistic', isNaN(r.stat) ? '–' : r.stat.toFixed(2).replace('-', '−')], ['p-value', pv(r.p)], ['Days', r.n], ['Error, ' + A + un, (r.la * u).toFixed(3)], ['Error, ' + B + un, (r.lb * u).toFixed(3)]].map(([k, v]) => { const d = make('div'); d.append(make('dt', k), make('dd', v)); return d; }));
+  const head = make('tr'); head.append(make('th', '', 'name'), ...chosen.map(m => make('th', m)));
+  $('pairs').replaceChildren(head, ...chosen.map(a => { const tr = make('tr'); tr.append(make('th', a, 'name'));
+    for (const b of chosen) { const td = make('td'); if (a !== b) { const q = dm(a, b, pw), x = make('button', pv(q.p)); if (q.p < .05) td.style.background = `color-mix(in srgb, var(--${q.stat < 0 ? 'gain' : 'loss'}) 45%, var(--bg))`; x.setAttribute('aria-label', a + ' against ' + b + ', p ' + pv(q.p)); x.onclick = () => { $('ma').value = a; $('mb').value = b; compare(); }; td.append(x); } tr.append(td); }
+    return tr; }));
+}
+function setWin(w) {
+  const old = win && S().dates.at(-1); win = w; const d = W().map(x => x.dates.at(-1)); day = d.includes(old) ? d.indexOf(old) : d.length - 1;
+  $('day').replaceChildren(...d.map((x, i) => { const o = make('option', nice(asof(x))); o.value = i; return o; })); draw();
+}
+if (!D) { $('title').textContent = 'No ranking data yet'; $('lead').textContent = 'Run: python -m research.ranking'; }
+else {
+  sets[code(ALL)] = unpack(D);
+  $('win').replaceChildren(); $('view').replaceChildren(); $('how').textContent = HOW; document.title = 'Portfolio ranking'; $('q').value = '';
+  if (PAPER && PAST) {
+    $('lv-mode').hidden = false;
+    $('mode').replaceChildren(...[[PAPER, 'Paper trading'], [PAST, 'Past prices']].map(([x, t]) => { const b = make('button', t); b.setAttribute('aria-pressed', String(x === D)); b.onclick = () => start(x, view); return b; }));
+  }
+  for (const w of Object.keys(sets[code(ALL)])) { if (D.paper && sets0().all && w === String(D.full)) continue; const b = make('button', w === 'all' ? 'Since the start' : w === '0' ? 'Opening' : w === '1' ? '1 day' : w + ' days'); b.dataset.v = w; b.onclick = () => setWin(w); $('win').append(b); }
+  for (const [v, t] of [...(D.demo ? [] : [['sum', 'Summary']]), ['rank', 'Combinations'], ['models', 'Forecasting models'], ['strats', 'Portfolio strategies'], ['grid', 'Grid'], ['fc', 'Compare and test']]) { const b = make('button', t); b.dataset.v = v; b.onclick = () => { view = v; charted = false; draw(); }; $('view').append(b); }
+  $('day').onchange = e => { day = +e.target.value; draw(); };
+  $('term').onclick = e => { if (e.target === $('term')) $('term').close(); };   // a click beside the box closes it
+  const flip = make('button', 'All'); flip.onclick = () => pick(ALL);
+  $('coins').replaceChildren(...ALL.map(c => { const b = make('button', c); b.onclick = () => pick(want.includes(c) ? want.length > 1 ? want.filter(x => x !== c) : want : [...want, c]); return b; }), flip);
+  $('prev').onclick = () => { day--; draw(); }; $('next').onclick = () => { day++; draw(); };
+  $('clear').onclick = () => { picked = []; draw(); };
+  const every = [...Object.keys(V.models), NONE], opt = (t, v) => { const o = make('option', t); o.value = v ?? t; return o; };
+  chosen = [NONE];                                                                 // filled in by compare(), see best()
+  $('models').replaceChildren(...every.map(m => { const b = make('button', m); b.onclick = () => { auto = false; chosen = chosen.includes(m) ? chosen.filter(x => x !== m) : [...chosen, m]; compare(); }; return b; }));
+  $('auto3').onclick = () => { auto = autoPair = true; compare(); };
+  const HZ0 = window.HORIZONS && window.HORIZONS.models ? window.HORIZONS : null;   // forecasts for many days ahead, if tonight's update made them
+  $('lv-ahead').hidden = !HZ0;
+  for (const b of $('ahead').children) b.onclick = () => { ahead = b.dataset.v; compare(); };
+  if (HZ0) { $('hlen').replaceChildren(...[7, 14, 30].filter(n => n <= HZ0.steps).map(n => opt(n + ' days', n))); $('hlen').value = 14; $('hlen').onchange = compare; }
+  for (const id of ['ma', 'mb']) $(id).replaceChildren(...every.map(m => opt(m))); $('mb').value = NONE;
+  $('len').replaceChildren(...[14, 30, 90, 180, 365].filter(n => n <= V.dates.length).map(n => opt('the last ' + n + ' days', n)));
+  // Days after every pretrained model was public: the only ones that can't have been in their training data.
+  const fairDays = V.fair ? V.dates.filter(x => x >= V.fair).length : 0;
+  if (fairDays && fairDays < V.dates.length) { $('len').prepend(opt(`${nice(V.fair)} on, the fair test (${fairDays} days)`, 'fair'));
+    $('fairnote').hidden = false; $('fairnote').textContent = `The pretrained models (${(V.pretrained || []).join(', ')}) learned from prices up to a date their makers mostly don't state, so earlier days may be days they have already seen. Only days from ${nice(V.fair)}, after all of them were public, are a fair test. The longer periods are for reference and may flatter these models.`; }
+  $('len').value = fairDays >= 30 && fairDays < V.dates.length ? 'fair' : 90;
+  $('len2').replaceChildren(...[...$('len').options].map(o => o.cloneNode(true))); $('len2').value = $('len').value;
+  $('len2').onchange = () => { $('len').value = $('len2').value; draw(); };
+  $('len').onchange = $('loss').onchange = compare; $('ma').onchange = $('mb').onchange = () => { autoPair = false; compare(); };
+  $('q').oninput = $('kind').onchange = draw;
+  $('waiting').hidden = !D.pending.length; $('pend').textContent = D.pending.join(', ') + '.';
+  $('foot').textContent = `Kraken prices up to ${nice(after(D.last))}, 00:00 UTC. Built ${D.built.slice(0, 16).replace('T', ' ')} UTC. ${D.forecasters.length} forecasting models × ${D.allocators.length} portfolio strategies, plus rules and controls.`;
+  if (D.demo) { $('demo').hidden = false; document.title = 'Demo: portfolio ranking'; $('how').textContent = 'Planned rules: each portfolio starts with €100 and pays 0.80% fee plus 0.10% slippage per trade. Ranked by what would be left after selling everything. Each coin selection is its own replay.'; $('foot').textContent = 'Demo data, randomly generated. ' + D.forecasters.length + ' forecasting models × ' + D.allocators.length + ' portfolio strategies, plus rules and controls.'; }
+  // One column per coin in each list, right after the gain: what that coin added to it.
+  for (const [t, at] of [['rows', 8], ['mrows', 10], ['srows', 4]]) if (!headOf(t).querySelector('.coin')) ALL.forEach((c, k) => { const th = make('th', c, 'coin wide'); headOf(t).insertBefore(th, headOf(t).cells[at + k] || null); });
+  // The first click on a title sorts the way that puts the best on top: 1 = smallest first, -1 = largest first, 0 = no sorting.
+  const five = ALL.map(() => -1), DIRS = {rows: [0, 1, -1, 1, -1, 1, -1, -1, ...five, -1, -1, 1, 1, -1], mrows: [1, -1, 1, -1, -1, 1, 1, -1, -1, -1, ...five], srows: [1, -1, 1, -1, ...five, -1, -1, -1, 1, 1, -1]};
+  for (const t in DIRS) [...headOf(t).cells].forEach((th, k) => { if (DIRS[t][k]) sorter(th, t, k, DIRS[t][k]); });
+  for (const th of document.querySelectorAll('th.coin')) th.querySelector('button').title = 'What ' + th.querySelector('.lbl').textContent + ' added to the gain after selling. Select to sort.';
+  for (const x of document.querySelectorAll('.since')) (x.querySelector('.lbl') || x).textContent = D.paper ? 'vs start a day earlier' : 'Since day before';
+  // A night that ran late or was filled in afterwards stays on record and is said here. It traded at the prices of that later moment; its records are checked like any other night's.
+  const late = D.paper && D.late || []; $('latenote').hidden = !late.length;
+  $('latenote').textContent = late.length ? `${late.length > 1 ? 'These nights' : 'One night'} ran more than two hours late or ${late.length > 1 ? 'were' : 'was'} filled in afterwards: ${late.map(nice).join(', ')}. The trades of ${late.length > 1 ? 'those nights' : 'that night'} used the prices of the later moment. All records are checked every night, also these.` : '';
+  // A run whose newest records failed a nightly check is shown as it stood on its last night that passed. The rest goes on.
+  const held = D.paper && D.held || []; $('heldnote').hidden = !held.length;
+  $('heldnote').textContent = held.map(h => `${h.run.replaceAll('_', ' ')} failed a nightly check of its records on ${nice(h.failed)}. Its results are shown as they stood on ${nice(h.shown)}, the last night that passed. Everything else is up to date.`).join(' ');
+  if (D.paper) {
+    document.title = 'Paper trading: portfolio ranking';
+    $('how').textContent = 'Paper trading with virtual money at real prices. Every portfolio starts with €100 and pays 0.80% fee plus 0.10% slippage per trade. Ranked by what would be left after selling everything. “Since the start” follows the portfolios of the first day: choose any date. The same line-up starts again on each of the first 14 days: pick a number of full days to compare those start groups. The paper portfolios trade all five coins. For a smaller set of coins, the results are calculated at the same prices and with the same forecasts, not traded through the paper broker.';
+    $('foot').textContent = `${D.paper.replaceAll('_', ' ')}, decided on Kraken prices up to ${nice(after(D.last))}, 00:00 UTC. Built ${D.built.slice(0, 16).replace('T', ' ')} UTC. ${D.forecasters.length} forecasting models × ${D.allocators.length} portfolio strategies, plus rules and controls.`;
+  }
+  setWin(Object.keys(sets[code(ALL)]).at(-1));
+  if (watching) watching.disconnect();
+  const ro = watching = new ResizeObserver(() => { if (innerWidth !== drawn) { drawn = innerWidth; draw(); } }); ro.observe(document.body);
+}
+}
+start(PAPER || PAST);
+// Opened from the PC, the page looks for newer results every ten minutes and reloads itself. The nightly tasks rewrite these files.
+fetch('version.json').then(r => r.text()).then(had => setInterval(() => fetch('version.json?' + Date.now()).then(r => r.ok ? r.text() : had).then(now => { if (now !== had) location.reload(); }).catch(() => {}), 600000)).catch(() => {});
+if (location.protocol === 'file:') {
+  const watch = {'paper/ranking-data.js': () => window.PAPER, 'ranking-data.js': () => window.RANKING, 'paper/summary.js': () => window.PAPER_SUMMARY, 'summary.js': () => window.RANKING_SUMMARY}, had = {};
+  for (const f in watch) had[f] = watch[f]()?.built;
+  setInterval(() => { for (const f in had) {
+    const t = document.createElement('script'); t.src = f + '?' + Date.now();
+    t.onload = () => { const now = watch[f]()?.built; t.remove(); if (now && now !== had[f]) location.reload(); };
+    t.onerror = () => t.remove(); document.head.append(t);
+  } }, 600000);
+}
+</script>
+</body>
+</html>
